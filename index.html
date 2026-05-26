@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NEXUS — AI Productivity OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+  --bg0: #0a0a0f;
+  --bg1: #0f0f1a;
+  --bg2: #141420;
+  --bg3: #1a1a2e;
+  --bg4: #1e1e35;
+  --surface: rgba(255,255,255,0.04);
+  --surface-hover: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --border-bright: rgba(255,255,255,0.15);
+  --text0: #ffffff;
+  --text1: rgba(255,255,255,0.85);
+  --text2: rgba(255,255,255,0.5);
+  --text3: rgba(255,255,255,0.28);
+  --accent: #7c5cfc;
+  --accent2: #5b8df6;
+  --accent3: #00d4aa;
+  --accent4: #ff6b6b;
+  --accent5: #ffd166;
+  --glow: rgba(124,92,252,0.3);
+  --glow2: rgba(91,141,246,0.2);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --sidebar-w: 240px;
+  --sidebar-collapsed: 68px;
+  --topbar-h: 60px;
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+[data-theme="light"] {
+  --bg0: #f5f5f8;
+  --bg1: #ffffff;
+  --bg2: #f0f0f5;
+  --bg3: #e8e8f0;
+  --bg4: #dddde8;
+  --surface: rgba(0,0,0,0.04);
+  --surface-hover: rgba(0,0,0,0.07);
+  --border: rgba(0,0,0,0.08);
+  --border-bright: rgba(0,0,0,0.15);
+  --text0: #0a0a0f;
+  --text1: rgba(10,10,15,0.85);
+  --text2: rgba(10,10,15,0.5);
+  --text3: rgba(10,10,15,0.28);
+  --glow: rgba(124,92,252,0.15);
+}
+
+/* ===== RESETS ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg0);color:var(--text1);min-height:100vh;overflow:hidden;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+input,textarea{font-family:inherit;color:inherit;background:none;border:none;outline:none}
+ul{list-style:none}
+a{text-decoration:none;color:inherit}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:4px}
+
+/* ===== LAYOUT ===== */
+.app{display:flex;height:100vh;overflow:hidden;position:relative}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;
+  background:var(--bg1);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;transition:width var(--transition),min-width var(--transition);
+  position:relative;z-index:50;overflow:hidden;
+}
+.sidebar.collapsed{width:var(--sidebar-collapsed);min-width:var(--sidebar-collapsed)}
+.sidebar-logo{
+  height:var(--topbar-h);display:flex;align-items:center;gap:12px;
+  padding:0 16px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.logo-icon{
+  width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:var(--font-display);font-size:16px;font-weight:800;color:#fff;
+  box-shadow:0 0 20px var(--glow);
+}
+.logo-text{font-family:var(--font-display);font-weight:800;font-size:18px;color:var(--text0);white-space:nowrap;overflow:hidden;transition:opacity var(--transition),width var(--transition)}
+.sidebar.collapsed .logo-text{opacity:0;width:0}
+
+.sidebar-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 8px}
+.nav-section-label{
+  font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--text3);padding:8px 10px 4px;white-space:nowrap;
+  transition:opacity var(--transition);
+}
+.sidebar.collapsed .nav-section-label{opacity:0}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:9px 10px;
+  border-radius:var(--radius-sm);cursor:pointer;transition:all var(--transition);
+  white-space:nowrap;overflow:hidden;margin-bottom:2px;position:relative;
+}
+.nav-item:hover{background:var(--surface-hover)}
+.nav-item.active{background:linear-gradient(135deg,rgba(124,92,252,0.2),rgba(91,141,246,0.1));color:var(--text0)}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:20%;bottom:20%;width:3px;
+  background:linear-gradient(to bottom,var(--accent),var(--accent2));
+  border-radius:0 3px 3px 0;
+}
+.nav-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.nav-label{font-size:13px;font-weight:500;overflow:hidden;transition:opacity var(--transition),width var(--transition)}
+.sidebar.collapsed .nav-label{opacity:0;width:0}
+.nav-badge{
+  margin-left:auto;background:var(--accent);color:#fff;
+  font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;flex-shrink:0;
+  transition:opacity var(--transition);
+}
+.sidebar.collapsed .nav-badge{opacity:0}
+
+.sidebar-footer{padding:12px 8px;border-top:1px solid var(--border);flex-shrink:0}
+.user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-md);cursor:pointer;transition:background var(--transition)}
+.user-card:hover{background:var(--surface-hover)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent4));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0}
+.user-info{overflow:hidden;transition:opacity var(--transition),width var(--transition)}
+.sidebar.collapsed .user-info{opacity:0;width:0}
+.user-name{font-size:13px;font-weight:600;color:var(--text0);white-space:nowrap}
+.user-role{font-size:11px;color:var(--text2)}
+
+.sidebar-toggle{
+  position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+  width:28px;height:28px;border-radius:50%;background:var(--bg2);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all var(--transition);font-size:12px;color:var(--text2);
+  z-index:10;
+}
+.sidebar-toggle:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ===== MAIN AREA ===== */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* ===== TOPBAR ===== */
+.topbar{
+  height:var(--topbar-h);background:var(--bg1);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;padding:0 20px;flex-shrink:0;z-index:40;
+}
+.topbar-search{
+  flex:1;max-width:320px;display:flex;align-items:center;gap:10px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:0 12px;height:36px;transition:all var(--transition);
+}
+.topbar-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.topbar-search input{flex:1;font-size:13px;color:var(--text1)}
+.topbar-search input::placeholder{color:var(--text3)}
+.search-icon{color:var(--text3);font-size:16px}
+.topbar-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.topbar-btn{
+  width:36px;height:36px;border-radius:var(--radius-sm);display:flex;
+  align-items:center;justify-content:center;color:var(--text2);font-size:18px;
+  transition:all var(--transition);position:relative;
+}
+.topbar-btn:hover{background:var(--surface-hover);color:var(--text0)}
+.notif-dot{
+  position:absolute;top:6px;right:6px;width:8px;height:8px;
+  background:var(--accent4);border-radius:50%;border:2px solid var(--bg1);
+}
+.topbar-datetime{
+  font-family:var(--font-mono);font-size:11px;color:var(--text2);
+  text-align:right;padding:0 4px;
+}
+.productivity-score{
+  display:flex;align-items:center;gap:6px;background:rgba(124,92,252,0.1);
+  border:1px solid rgba(124,92,252,0.25);border-radius:var(--radius-xl);
+  padding:4px 12px;font-size:12px;font-weight:600;color:var(--accent);
+}
+.score-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+
+/* ===== CONTENT ===== */
+.content{flex:1;overflow-y:auto;padding:24px;display:none}
+.content.active{display:block}
+
+/* ===== SECTION HEADERS ===== */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.section-title{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text0)}
+.section-subtitle{font-size:13px;color:var(--text2);margin-top:2px}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+  border-radius:var(--radius-md);font-size:13px;font-weight:500;transition:all var(--transition);
+}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 15px var(--glow)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px var(--glow)}
+.btn-ghost{border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--border-bright);color:var(--text0);background:var(--surface)}
+
+/* ===== WIDGETS GRID ===== */
+.widgets-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:20px}
+.widgets-grid-3{grid-template-columns:repeat(3,1fr)}
+.widgets-grid-4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1200px){.widgets-grid-3{grid-template-columns:repeat(2,1fr)}.widgets-grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.widgets-grid-3,.widgets-grid-4{grid-template-columns:1fr}}
+
+.card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:20px;transition:all var(--transition);position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border-bright),transparent);
+}
+.card:hover{border-color:var(--border-bright);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.card-span2{grid-column:span 2}
+@media(max-width:1200px){.card-span2{grid-column:span 1}}
+
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:12px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--text2)}
+.card-icon{width:32px;height:32px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:16px}
+.card-icon.purple{background:rgba(124,92,252,0.15);color:var(--accent)}
+.card-icon.blue{background:rgba(91,141,246,0.15);color:var(--accent2)}
+.card-icon.green{background:rgba(0,212,170,0.15);color:var(--accent3)}
+.card-icon.red{background:rgba(255,107,107,0.15);color:var(--accent4)}
+.card-icon.amber{background:rgba(255,209,102,0.15);color:var(--accent5)}
+
+/* ===== STAT NUMBERS ===== */
+.stat-big{font-family:var(--font-display);font-size:38px;font-weight:800;color:var(--text0);line-height:1}
+.stat-big span{font-size:18px;color:var(--text2);font-weight:400}
+.stat-label{font-size:12px;color:var(--text2);margin-top:4px}
+.stat-change{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:8px}
+.stat-change.up{background:rgba(0,212,170,0.1);color:var(--accent3)}
+.stat-change.down{background:rgba(255,107,107,0.1);color:var(--accent4)}
+
+/* ===== GREETING CARD ===== */
+.greeting-card{
+  background:linear-gradient(135deg,rgba(124,92,252,0.15),rgba(91,141,246,0.08));
+  border-color:rgba(124,92,252,0.2);grid-column:span 2;
+}
+@media(max-width:1200px){.greeting-card{grid-column:span 1}}
+.greeting-text{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--text0);margin-bottom:4px}
+.greeting-sub{font-size:14px;color:var(--text2);margin-bottom:16px}
+.greeting-stats{display:flex;gap:24px;flex-wrap:wrap}
+.greeting-stat{display:flex;flex-direction:column;gap:2px}
+.greeting-stat-val{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text0)}
+.greeting-stat-lbl{font-size:11px;color:var(--text2)}
+.quote-box{
+  margin-top:16px;padding:12px 16px;background:rgba(255,255,255,0.04);
+  border-radius:var(--radius-md);border-left:3px solid var(--accent);
+  font-style:italic;font-size:13px;color:var(--text2);
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar{height:6px;background:var(--surface);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(0.4,0,0.2,1)}
+.progress-fill.purple{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.progress-fill.green{background:linear-gradient(90deg,var(--accent3),#00b89a)}
+.progress-fill.amber{background:linear-gradient(90deg,var(--accent5),#ffa500)}
+.progress-fill.red{background:linear-gradient(90deg,var(--accent4),#ff4444)}
+
+/* ===== CHARTS ===== */
+.chart-wrap{position:relative;height:160px}
+.chart-wrap.tall{height:220px}
+
+/* ===== AI SUGGESTIONS ===== */
+.ai-suggestion{
+  display:flex;align-items:flex-start;gap:10px;padding:10px;
+  border-radius:var(--radius-sm);background:rgba(255,255,255,0.03);
+  margin-bottom:8px;border:1px solid var(--border);transition:all var(--transition);
+}
+.ai-suggestion:hover{border-color:rgba(124,92,252,0.3);background:rgba(124,92,252,0.05)}
+.ai-dot{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;box-shadow:0 0 10px var(--glow)}
+.ai-suggestion-text{font-size:12px;color:var(--text1);line-height:1.5}
+.ai-suggestion-tag{font-size:10px;color:var(--accent);font-weight:600;margin-top:2px}
+
+/* ===== HABIT TRACKER ===== */
+.habit-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.habit-item:last-child{border-bottom:none}
+.habit-icon{width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.habit-name{font-size:13px;font-weight:500;color:var(--text0)}
+.habit-streak{font-size:11px;color:var(--accent5);font-weight:600}
+.habit-dots{display:flex;gap:3px;margin-left:auto}
+.habit-dot{width:8px;height:8px;border-radius:50%;background:var(--surface)}
+.habit-dot.done{background:var(--accent3)}
+.habit-dot.today{background:var(--accent);box-shadow:0 0 6px var(--glow)}
+
+/* ===== TASKS ===== */
+.task-list{display:flex;flex-direction:column;gap:8px}
+.task-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--border);
+  transition:all var(--transition);cursor:pointer;
+}
+.task-item:hover{border-color:var(--border-bright);background:var(--surface-hover)}
+.task-item.done{opacity:0.5}
+.task-item.done .task-name{text-decoration:line-through}
+.task-check{
+  width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border-bright);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--transition);
+}
+.task-check.checked{background:var(--accent);border-color:var(--accent);color:#fff}
+.task-name{flex:1;font-size:13px;color:var(--text0);font-weight:500}
+.task-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.priority-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px}
+.priority-badge.high{background:rgba(255,107,107,0.15);color:var(--accent4)}
+.priority-badge.med{background:rgba(255,209,102,0.15);color:var(--accent5)}
+.priority-badge.low{background:rgba(0,212,170,0.15);color:var(--accent3)}
+.task-due{font-size:11px;color:var(--text2)}
+
+/* ===== KANBAN ===== */
+.kanban-wrap{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px}
+.kanban-col{
+  min-width:260px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:16px;
+}
+.kanban-col-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.kanban-col-name{font-size:13px;font-weight:600;color:var(--text0);display:flex;align-items:center;gap:8px}
+.kanban-count{font-size:11px;background:var(--surface);padding:2px 8px;border-radius:20px;color:var(--text2)}
+.kanban-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:12px;margin-bottom:8px;cursor:grab;transition:all var(--transition);
+}
+.kanban-card:hover{border-color:var(--border-bright);transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+.kanban-card-title{font-size:13px;font-weight:500;color:var(--text0);margin-bottom:6px}
+.kanban-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.tag{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.tag.design{background:rgba(124,92,252,0.15);color:var(--accent)}
+.tag.dev{background:rgba(91,141,246,0.15);color:var(--accent2)}
+.tag.copy{background:rgba(0,212,170,0.15);color:var(--accent3)}
+.tag.research{background:rgba(255,209,102,0.15);color:var(--accent5)}
+.tag.bug{background:rgba(255,107,107,0.15);color:var(--accent4)}
+.kanban-foot{display:flex;align-items:center;justify-content:space-between}
+.kanban-assignee{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff}
+.kanban-date{font-size:10px;color:var(--text2)}
+.add-card-btn{
+  width:100%;padding:8px;border-radius:var(--radius-sm);border:1px dashed var(--border);
+  color:var(--text2);font-size:12px;display:flex;align-items:center;justify-content:center;
+  gap:6px;cursor:pointer;transition:all var(--transition);margin-top:8px;
+}
+.add-card-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(124,92,252,0.05)}
+
+/* ===== FOCUS TIMER ===== */
+.timer-wrap{display:flex;flex-direction:column;align-items:center;padding:24px 0}
+.timer-ring-wrap{position:relative;width:220px;height:220px;margin:0 auto 24px}
+.timer-ring{transform:rotate(-90deg)}
+.timer-ring-bg{fill:none;stroke:var(--surface);stroke-width:8}
+.timer-ring-fg{fill:none;stroke:url(#timerGrad);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.timer-display{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;
+}
+.timer-time{font-family:var(--font-mono);font-size:36px;font-weight:700;color:var(--text0);letter-spacing:-1px}
+.timer-mode{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:0.1em;margin-top:4px}
+.timer-controls{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.timer-btn{
+  width:48px;height:48px;border-radius:50%;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  color:var(--text2);transition:all var(--transition);
+}
+.timer-btn:hover{border-color:var(--border-bright);color:var(--text0)}
+.timer-btn.play{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-color:transparent;color:#fff;width:60px;height:60px;font-size:24px;
+  box-shadow:0 4px 20px var(--glow);
+}
+.timer-btn.play:hover{transform:scale(1.05);box-shadow:0 6px 25px var(--glow)}
+.timer-modes{display:flex;gap:8px;margin-bottom:20px}
+.mode-btn{
+  padding:6px 16px;border-radius:var(--radius-xl);font-size:12px;font-weight:600;
+  border:1px solid var(--border);color:var(--text2);transition:all var(--transition);
+}
+.mode-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;box-shadow:0 2px 10px var(--glow)}
+.timer-sessions{display:flex;gap:6px;margin-top:8px}
+.session-dot{width:10px;height:10px;border-radius:50%;background:var(--surface);border:1px solid var(--border)}
+.session-dot.done{background:var(--accent)}
+
+/* ===== ANALYTICS CARDS ===== */
+.metric-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.metric-row:last-child{border-bottom:none}
+.metric-name{font-size:13px;color:var(--text1)}
+.metric-val{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text0)}
+.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:12px}
+.heat-cell{
+  aspect-ratio:1;border-radius:3px;background:var(--surface);
+  transition:all var(--transition);cursor:pointer;
+}
+.heat-cell:hover{transform:scale(1.3);z-index:1;position:relative}
+.heat-cell.h1{background:rgba(124,92,252,0.2)}
+.heat-cell.h2{background:rgba(124,92,252,0.4)}
+.heat-cell.h3{background:rgba(124,92,252,0.6)}
+.heat-cell.h4{background:rgba(124,92,252,0.85)}
+.heat-cell.today-cell{box-shadow:0 0 0 2px var(--accent)}
+
+/* ===== CALENDAR ===== */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.cal-day-name{font-size:10px;font-weight:600;color:var(--text2);text-align:center;padding:4px;letter-spacing:0.05em}
+.cal-day{
+  aspect-ratio:1;border-radius:var(--radius-sm);display:flex;align-items:center;
+  justify-content:center;font-size:12px;color:var(--text2);cursor:pointer;
+  transition:all var(--transition);position:relative;
+}
+.cal-day:hover{background:var(--surface);color:var(--text0)}
+.cal-day.today{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;box-shadow:0 2px 10px var(--glow)}
+.cal-day.has-event::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent4)}
+.cal-day.other-month{opacity:0.3}
+
+/* ===== NOTES ===== */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.note-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:14px;cursor:pointer;transition:all var(--transition);position:relative;
+  min-height:130px;
+}
+.note-card:hover{border-color:var(--border-bright);transform:translateY(-2px)}
+.note-card.pinned::before{content:'📌';position:absolute;top:8px;right:10px;font-size:14px}
+.note-card-title{font-size:13px;font-weight:600;color:var(--text0);margin-bottom:6px}
+.note-card-body{font-size:12px;color:var(--text2);line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.note-card-tag{position:absolute;bottom:10px;left:14px;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+
+/* ===== AI CHAT ===== */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-h) - 48px)}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-bubble{max-width:80%;padding:12px 16px;border-radius:var(--radius-lg);line-height:1.6;font-size:14px;animation:bubbleIn 0.3s ease}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.chat-bubble.user{
+  align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border-bottom-right-radius:4px;
+}
+.chat-bubble.ai{
+  align-self:flex-start;background:var(--bg3);border:1px solid var(--border);
+  color:var(--text1);border-bottom-left-radius:4px;
+}
+.chat-bubble.ai.typing{display:flex;gap:4px;align-items:center;padding:14px 18px}
+.typing-dot{width:8px;height:8px;border-radius:50%;background:var(--text2);animation:typingBounce 1.4s infinite}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes typingBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}
+.ai-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;box-shadow:0 0 12px var(--glow);margin-bottom:auto;margin-top:4px}
+.ai-bubble-wrap{display:flex;align-items:flex-start;gap:10px;align-self:flex-start;max-width:85%}
+.chat-footer{padding:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.chat-suggestions{display:flex;gap:6px;flex-wrap:wrap}
+.chat-suggest-btn{
+  padding:5px 12px;border-radius:var(--radius-xl);border:1px solid var(--border);
+  font-size:11px;color:var(--text2);cursor:pointer;transition:all var(--transition);
+}
+.chat-suggest-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(124,92,252,0.05)}
+.chat-input-wrap{
+  display:flex;gap:8px;align-items:center;background:var(--bg3);
+  border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px 12px;
+  transition:all var(--transition);
+}
+.chat-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.chat-input{flex:1;font-size:14px;resize:none;max-height:100px;color:var(--text1);background:none}
+.chat-input::placeholder{color:var(--text3)}
+.chat-send-btn{
+  width:36px;height:36px;border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:all var(--transition);flex-shrink:0;
+}
+.chat-send-btn:hover{transform:scale(1.05);box-shadow:0 4px 15px var(--glow)}
+
+/* ===== GOALS ===== */
+.goal-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:12px;transition:all var(--transition)}
+.goal-card:hover{border-color:var(--border-bright)}
+.goal-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.goal-emoji{width:40px;height:40px;border-radius:var(--radius-md);background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.goal-name{font-size:15px;font-weight:600;color:var(--text0)}
+.goal-deadline{font-size:11px;color:var(--text2);margin-top:2px}
+.goal-pct{font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--accent);margin-left:auto}
+
+/* ===== SETTINGS ===== */
+.settings-section{margin-bottom:28px}
+.settings-section-title{font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text2);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-info .setting-name{font-size:14px;font-weight:500;color:var(--text0)}
+.setting-info .setting-desc{font-size:12px;color:var(--text2);margin-top:2px}
+.toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{
+  position:absolute;inset:0;border-radius:22px;background:var(--surface);
+  border:1px solid var(--border);transition:all var(--transition);cursor:pointer;
+}
+.toggle input:checked + .toggle-track{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent}
+.toggle-thumb{
+  position:absolute;left:3px;top:50%;transform:translateY(-50%);
+  width:16px;height:16px;border-radius:50%;background:#fff;transition:all var(--transition);
+  pointer-events:none;
+}
+.toggle input:checked ~ .toggle-thumb{left:21px}
+.accent-picker{display:flex;gap:8px;flex-wrap:wrap}
+.accent-swatch{
+  width:28px;height:28px;border-radius:50%;cursor:pointer;
+  transition:all var(--transition);border:2px solid transparent;
+}
+.accent-swatch:hover,.accent-swatch.active{transform:scale(1.15);border-color:#fff}
+
+/* ===== TOAST NOTIFICATIONS ===== */
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.toast{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:12px 16px;min-width:280px;max-width:380px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);animation:toastIn 0.3s ease;
+}
+.toast.removing{animation:toastOut 0.3s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(100px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(100px)}}
+.toast-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.toast-icon.success{background:rgba(0,212,170,0.2);color:var(--accent3)}
+.toast-icon.info{background:rgba(124,92,252,0.2);color:var(--accent)}
+.toast-icon.warning{background:rgba(255,209,102,0.2);color:var(--accent5)}
+.toast-msg{flex:1;font-size:13px;color:var(--text1)}
+
+/* ===== COMMAND PALETTE ===== */
+.cmd-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);
+  z-index:1000;display:flex;align-items:flex-start;justify-content:center;
+  padding-top:120px;opacity:0;pointer-events:none;transition:opacity var(--transition);
+}
+.cmd-overlay.open{opacity:1;pointer-events:all}
+.cmd-palette{
+  width:600px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-xl);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.5);
+  transform:translateY(-20px);transition:transform var(--transition);
+}
+.cmd-overlay.open .cmd-palette{transform:translateY(0)}
+.cmd-input-wrap{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.cmd-input{flex:1;font-size:16px;color:var(--text0);background:none}
+.cmd-input::placeholder{color:var(--text3)}
+.cmd-results{max-height:400px;overflow-y:auto}
+.cmd-section{padding:8px 12px 4px}
+.cmd-section-label{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)}
+.cmd-item{
+  display:flex;align-items:center;gap:12px;padding:10px 20px;cursor:pointer;
+  transition:background var(--transition);
+}
+.cmd-item:hover,.cmd-item.selected{background:var(--surface)}
+.cmd-item-icon{width:32px;height:32px;border-radius:var(--radius-sm);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:16px}
+.cmd-item-name{font-size:14px;color:var(--text0)}
+.cmd-item-shortcut{margin-left:auto;font-size:11px;font-family:var(--font-mono);color:var(--text3);background:var(--surface);padding:2px 6px;border-radius:4px}
+.cmd-footer{padding:10px 20px;border-top:1px solid var(--border);display:flex;gap:16px;font-size:11px;color:var(--text3)}
+
+/* ===== MODAL ===== */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);
+  z-index:900;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity var(--transition);
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-xl);
+  padding:28px;width:480px;max-width:90vw;max-height:80vh;overflow-y:auto;
+  transform:scale(0.95) translateY(20px);transition:transform var(--transition);
+  box-shadow:0 30px 80px rgba(0,0,0,0.5);
+}
+.modal-overlay.open .modal{transform:scale(1) translateY(0)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text0)}
+.modal-close{color:var(--text2);font-size:20px;transition:color var(--transition)}
+.modal-close:hover{color:var(--text0)}
+.form-group{margin-bottom:16px}
+.form-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;display:block;letter-spacing:0.05em;text-transform:uppercase}
+.form-input{
+  width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-md);font-size:14px;color:var(--text0);transition:all var(--transition);
+}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);outline:none}
+.form-input::placeholder{color:var(--text3)}
+.form-select{appearance:none;cursor:pointer}
+.form-row{display:flex;gap:12px}
+.form-row .form-group{flex:1}
+
+/* ===== NOTIF DROPDOWN ===== */
+.notif-dropdown{
+  position:absolute;top:calc(100% + 8px);right:0;width:340px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  box-shadow:0 20px 60px rgba(0,0,0,0.4);z-index:200;overflow:hidden;
+  transform:translateY(-8px);opacity:0;pointer-events:none;transition:all var(--transition);
+}
+.notif-dropdown.open{transform:translateY(0);opacity:1;pointer-events:all}
+.notif-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.notif-header-title{font-size:14px;font-weight:700;color:var(--text0)}
+.notif-clear{font-size:12px;color:var(--accent);cursor:pointer}
+.notif-item{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background var(--transition);cursor:pointer}
+.notif-item:hover{background:var(--surface)}
+.notif-item:last-child{border-bottom:none}
+.notif-item-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:5px}
+.notif-item-dot.read{background:var(--text3)}
+.notif-item-text{font-size:13px;color:var(--text1);line-height:1.5}
+.notif-item-time{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* ===== PROJECTS ===== */
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.project-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:20px;transition:all var(--transition);cursor:pointer;overflow:hidden;position:relative;
+}
+.project-card:hover{border-color:var(--border-bright);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.project-color-bar{position:absolute;top:0;left:0;right:0;height:3px}
+.project-name{font-size:16px;font-weight:700;color:var(--text0);margin-bottom:4px;margin-top:8px}
+.project-desc{font-size:12px;color:var(--text2);margin-bottom:16px}
+.project-stats{display:flex;gap:16px;margin-bottom:12px}
+.project-stat{text-align:center}
+.project-stat-val{font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--text0)}
+.project-stat-lbl{font-size:10px;color:var(--text2)}
+.project-team{display:flex;margin-bottom:12px}
+.project-avatar{
+  width:28px;height:28px;border-radius:50%;border:2px solid var(--bg2);
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;
+  color:#fff;margin-left:-8px;
+}
+.project-avatar:first-child{margin-left:0}
+.project-due{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:4px}
+
+/* ===== EMPTY STATES ===== */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;text-align:center}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:0.4}
+.empty-title{font-size:18px;font-weight:600;color:var(--text0);margin-bottom:8px}
+.empty-sub{font-size:14px;color:var(--text2);max-width:300px;line-height:1.6}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes countUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gradientShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+.animate-in{animation:fadeInUp 0.5s ease both}
+.delay-1{animation-delay:0.1s}
+.delay-2{animation-delay:0.2s}
+.delay-3{animation-delay:0.3s}
+.delay-4{animation-delay:0.4s}
+.delay-5{animation-delay:0.5s}
+
+/* ===== GLOW BG ===== */
+.bg-glow{
+  position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:-1;overflow:hidden;
+}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:0.06;animation:float 8s ease-in-out infinite}
+.bg-orb1{width:600px;height:600px;background:var(--accent);top:-200px;left:-100px}
+.bg-orb2{width:500px;height:500px;background:var(--accent2);bottom:-200px;right:-100px;animation-delay:-4s}
+.bg-orb3{width:300px;height:300px;background:var(--accent3);top:50%;right:20%;animation-delay:-2s}
+
+/* ===== SKELETON ===== */
+.skeleton{
+  background:linear-gradient(90deg,var(--surface) 25%,var(--surface-hover) 50%,var(--surface) 75%);
+  background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:4px;
+}
+
+/* ===== SCROLLABLE SECTION ===== */
+.scroll-section{overflow-y:auto;max-height:calc(100vh - 200px)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .sidebar{position:fixed;left:-280px;transition:left var(--transition);z-index:100;width:var(--sidebar-w)!important;min-width:var(--sidebar-w)!important}
+  .sidebar.mobile-open{left:0}
+  .content{padding:16px}
+  .widgets-grid-3,.widgets-grid-4{grid-template-columns:1fr}
+  .greeting-card,.card-span2{grid-column:span 1}
+  .timer-ring-wrap{width:180px;height:180px}
+  .timer-time{font-size:28px}
+  .cmd-palette{width:calc(100vw - 32px)}
+}
+
+/* ===== ACHIEVEMENT BADGE ===== */
+.achievement{
+  display:flex;align-items:center;gap:12px;padding:12px;
+  background:linear-gradient(135deg,rgba(255,209,102,0.08),rgba(255,107,107,0.05));
+  border:1px solid rgba(255,209,102,0.2);border-radius:var(--radius-md);margin-bottom:8px;
+}
+.achievement-badge{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent5),var(--accent4));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 4px 15px rgba(255,209,102,0.3)}
+.achievement-name{font-size:13px;font-weight:700;color:var(--accent5)}
+.achievement-desc{font-size:11px;color:var(--text2);margin-top:2px}
+.xp-bar{display:flex;align-items:center;gap:8px;margin-top:16px}
+.xp-level{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--accent5)}
+.xp-info{flex:1}
+.xp-label{font-size:12px;color:var(--text2);margin-bottom:4px}
+
+/* ===== ADD TASK FORM ===== */
+.quick-add{
+  display:flex;align-items:center;gap:8px;background:var(--bg3);
+  border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 12px;
+  margin-bottom:12px;transition:all var(--transition);
+}
+.quick-add:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.quick-add input{flex:1;font-size:14px;color:var(--text0)}
+.quick-add input::placeholder{color:var(--text3)}
+.quick-add-btn{
+  padding:6px 12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:var(--radius-sm);color:#fff;font-size:12px;font-weight:600;
+  white-space:nowrap;transition:all var(--transition);
+}
+.quick-add-btn:hover{transform:scale(1.02)}
+</style>
+</head>
+<body>
+
+<div class="bg-glow">
+  <div class="bg-orb bg-orb1"></div>
+  <div class="bg-orb bg-orb2"></div>
+  <div class="bg-orb bg-orb3"></div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div class="cmd-overlay" id="cmdOverlay">
+  <div class="cmd-palette">
+    <div class="cmd-input-wrap">
+      <span style="font-size:20px">⌘</span>
+      <input class="cmd-input" id="cmdInput" placeholder="Search commands, tasks, notes..." autocomplete="off"/>
+      <span style="font-size:12px;color:var(--text3);background:var(--surface);padding:2px 6px;border-radius:4px">Esc</span>
+    </div>
+    <div class="cmd-results" id="cmdResults"></div>
+    <div class="cmd-footer">
+      <span>↑↓ navigate</span><span>↵ select</span><span>Esc close</span>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">New Task</span>
+      <button class="modal-close" onclick="closeModal('taskModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Task Name</label>
+      <input class="form-input" id="newTaskName" placeholder="What needs to be done?" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-input form-select" id="newTaskPriority">
+          <option value="high">🔴 High</option>
+          <option value="med" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input class="form-input" type="date" id="newTaskDue" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Label</label>
+      <select class="form-input form-select" id="newTaskLabel">
+        <option value="dev">Development</option>
+        <option value="design">Design</option>
+        <option value="research">Research</option>
+        <option value="copy">Copywriting</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closeModal('taskModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">✦ Create Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION DROPDOWN (positioned relative to icon) -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">N</div>
+      <span class="logo-text">NEXUS</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Workspace</div>
+      <div class="nav-item active" onclick="showSection('dashboard',this)" data-tooltip="Dashboard">
+        <div class="nav-icon">⬡</div>
+        <span class="nav-label">Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="showSection('tasks',this)" data-tooltip="Tasks">
+        <div class="nav-icon">✓</div>
+        <span class="nav-label">Tasks</span>
+        <span class="nav-badge" id="taskBadge">5</span>
+      </div>
+      <div class="nav-item" onclick="showSection('projects',this)" data-tooltip="Projects">
+        <div class="nav-icon">◈</div>
+        <span class="nav-label">Projects</span>
+      </div>
+      <div class="nav-item" onclick="showSection('calendar',this)" data-tooltip="Calendar">
+        <div class="nav-icon">◷</div>
+        <span class="nav-label">Calendar</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px">Personal</div>
+      <div class="nav-item" onclick="showSection('habits',this)" data-tooltip="Habits">
+        <div class="nav-icon">◎</div>
+        <span class="nav-label">Habits</span>
+      </div>
+      <div class="nav-item" onclick="showSection('notes',this)" data-tooltip="Notes">
+        <div class="nav-icon">✎</div>
+        <span class="nav-label">Notes</span>
+      </div>
+      <div class="nav-item" onclick="showSection('goals',this)" data-tooltip="Goals">
+        <div class="nav-icon">◆</div>
+        <span class="nav-label">Goals & XP</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px">Tools</div>
+      <div class="nav-item" onclick="showSection('ai',this)" data-tooltip="AI Assistant">
+        <div class="nav-icon">✦</div>
+        <span class="nav-label">AI Assistant</span>
+        <span class="nav-badge" style="background:linear-gradient(90deg,var(--accent),var(--accent3))">AI</span>
+      </div>
+      <div class="nav-item" onclick="showSection('focus',this)" data-tooltip="Focus">
+        <div class="nav-icon">◉</div>
+        <span class="nav-label">Focus Mode</span>
+      </div>
+      <div class="nav-item" onclick="showSection('analytics',this)" data-tooltip="Analytics">
+        <div class="nav-icon">◷</div>
+        <span class="nav-label">Analytics</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px">System</div>
+      <div class="nav-item" onclick="showSection('settings',this)" data-tooltip="Settings">
+        <div class="nav-icon">⚙</div>
+        <span class="nav-label">Settings</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar">JA</div>
+        <div class="user-info">
+          <div class="user-name">Jahnavi</div>
+          <div class="user-role">Premium Member</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">◀</button>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-search">
+        <span class="search-icon">⌕</span>
+        <input type="text" placeholder="Search tasks, notes, projects..." id="globalSearch"/>
+      </div>
+
+      <div class="topbar-right">
+        <div class="productivity-score">
+          <div class="score-dot"></div>
+          <span id="prodScore">87</span>
+          <span style="color:var(--text2);font-weight:400">/ 100</span>
+        </div>
+
+        <div class="topbar-datetime" id="dateTimeDisplay">
+          <div id="timeDisplay">00:00</div>
+          <div id="dateDisplay" style="font-size:9px"></div>
+        </div>
+
+        <button class="topbar-btn" onclick="openCmdPalette()" title="Command Palette (⌘K)">⌘</button>
+        <button class="topbar-btn" onclick="openModal('taskModal')" title="Add Task">+</button>
+
+        <div style="position:relative">
+          <button class="topbar-btn" onclick="toggleNotifications()" id="notifBtn" title="Notifications">
+            🔔
+            <div class="notif-dot"></div>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-header">
+              <span class="notif-header-title">Notifications</span>
+              <span class="notif-clear" onclick="clearNotifs()">Mark all read</span>
+            </div>
+            <div class="notif-item">
+              <div class="notif-item-dot"></div>
+              <div>
+                <div class="notif-item-text">🎯 AI suggests tackling "Redesign Homepage" now — your focus score is high!</div>
+                <div class="notif-item-time">2 min ago</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <div class="notif-item-dot"></div>
+              <div>
+                <div class="notif-item-text">⏰ "API Integration" task is due in 2 hours</div>
+                <div class="notif-item-time">15 min ago</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <div class="notif-item-dot read"></div>
+              <div>
+                <div class="notif-item-text">🔥 5-day streak on "Daily Exercise"! Keep going!</div>
+                <div class="notif-item-time">1 hour ago</div>
+              </div>
+            </div>
+            <div class="notif-item">
+              <div class="notif-item-dot read"></div>
+              <div>
+                <div class="notif-item-text">✅ "Brand Audit" marked complete. +50 XP earned!</div>
+                <div class="notif-item-time">3 hours ago</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="topbar-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle Theme">🌙</button>
+        <button class="topbar-btn" style="display:none" id="mobileMenuBtn" onclick="toggleMobileMenu()">☰</button>
+      </div>
+    </header>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="content active" id="section-dashboard">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title" id="greetingTitle">Good morning, Jahnavi ✦</div>
+          <div class="section-subtitle">Here's your productivity overview for today</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="showSection('focus',document.querySelector('[onclick*=focus]'))">▶ Focus Mode</button>
+          <button class="btn btn-primary" onclick="openModal('taskModal')">+ Add Task</button>
+        </div>
+      </div>
+
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:2fr 1fr 1fr">
+        <!-- Greeting -->
+        <div class="card greeting-card">
+          <div class="card-header">
+            <span class="card-title">Daily Overview</span>
+            <div class="card-icon purple">✦</div>
+          </div>
+          <div class="greeting-stats">
+            <div class="greeting-stat">
+              <div class="greeting-stat-val" id="tasksToday">12</div>
+              <div class="greeting-stat-lbl">Tasks Today</div>
+            </div>
+            <div class="greeting-stat">
+              <div class="greeting-stat-val" id="doneToday">7</div>
+              <div class="greeting-stat-lbl">Completed</div>
+            </div>
+            <div class="greeting-stat">
+              <div class="greeting-stat-val">4h 20m</div>
+              <div class="greeting-stat-lbl">Focus Time</div>
+            </div>
+            <div class="greeting-stat">
+              <div class="greeting-stat-val" style="color:var(--accent)">87</div>
+              <div class="greeting-stat-lbl">Score</div>
+            </div>
+          </div>
+          <div class="quote-box" id="motivationQuote">
+            "The secret of getting ahead is getting started." — Mark Twain
+          </div>
+        </div>
+
+        <!-- Score -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Productivity</span>
+            <div class="card-icon purple">◈</div>
+          </div>
+          <div class="stat-big">87<span>%</span></div>
+          <div class="stat-label">Productivity score today</div>
+          <div class="stat-change up">↑ +12% vs yesterday</div>
+          <div class="progress-bar" style="margin-top:12px"><div class="progress-fill purple" style="width:87%"></div></div>
+        </div>
+
+        <!-- Focus -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Deep Work</span>
+            <div class="card-icon blue">◉</div>
+          </div>
+          <div class="stat-big">4.3<span>h</span></div>
+          <div class="stat-label">Focus hours today</div>
+          <div class="stat-change up">↑ +0.8h target reached</div>
+          <div class="progress-bar" style="margin-top:12px"><div class="progress-fill purple" style="width:72%"></div></div>
+        </div>
+      </div>
+
+      <div class="widgets-grid animate-in delay-2" style="grid-template-columns:1fr 1fr 1fr 1fr">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Total Tasks</span><div class="card-icon purple">✓</div></div>
+          <div class="stat-big" id="statTotal">24</div>
+          <div class="stat-label">All time this week</div>
+          <div class="stat-change up">↑ 8 added</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Completed</span><div class="card-icon green">◎</div></div>
+          <div class="stat-big" id="statDone">17</div>
+          <div class="stat-label">Tasks finished</div>
+          <div class="stat-change up">↑ 71% rate</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Pending</span><div class="card-icon amber">◷</div></div>
+          <div class="stat-big" id="statPending">5</div>
+          <div class="stat-label">In progress</div>
+          <div class="stat-change down">↓ 2 overdue</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Streak</span><div class="card-icon red">🔥</div></div>
+          <div class="stat-big">7<span>d</span></div>
+          <div class="stat-label">Productivity streak</div>
+          <div class="stat-change up">↑ Personal best!</div>
+        </div>
+      </div>
+
+      <div class="widgets-grid animate-in delay-3" style="grid-template-columns:2fr 1fr">
+        <!-- Productivity Chart -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Weekly Productivity</span>
+            <div style="display:flex;gap:8px">
+              <span style="font-size:11px;color:var(--accent);background:rgba(124,92,252,0.1);padding:3px 10px;border-radius:20px">This Week</span>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="weeklyChart"></canvas></div>
+        </div>
+
+        <!-- AI Suggestions -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">AI Insights</span>
+            <div class="card-icon purple" style="background:linear-gradient(135deg,rgba(124,92,252,0.2),rgba(91,141,246,0.1))">✦</div>
+          </div>
+          <div class="ai-suggestion">
+            <div class="ai-dot">✦</div>
+            <div>
+              <div class="ai-suggestion-text">Tackle high-priority tasks first — your peak focus window is now (9–11 AM)</div>
+              <div class="ai-suggestion-tag">⚡ Peak Performance</div>
+            </div>
+          </div>
+          <div class="ai-suggestion">
+            <div class="ai-dot">✦</div>
+            <div>
+              <div class="ai-suggestion-text">You've been 40% more productive on Thursdays. Schedule deep work now.</div>
+              <div class="ai-suggestion-tag">📈 Trend Insight</div>
+            </div>
+          </div>
+          <div class="ai-suggestion">
+            <div class="ai-dot">✦</div>
+            <div>
+              <div class="ai-suggestion-text">Take a 15-min break — you've been focused for 90 minutes straight</div>
+              <div class="ai-suggestion-tag">☕ Wellbeing</div>
+            </div>
+          </div>
+          <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px;font-size:12px" onclick="showSection('ai',document.querySelector('[onclick*=ai]'))">Ask AI Assistant →</button>
+        </div>
+      </div>
+
+      <div class="widgets-grid animate-in delay-4" style="grid-template-columns:1fr 1fr">
+        <!-- Habits Snapshot -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Habit Tracker</span>
+            <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="showSection('habits',document.querySelector('[onclick*=habits]'))">View All</button>
+          </div>
+          <div id="dashHabits"></div>
+        </div>
+
+        <!-- Calendar Preview -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Upcoming</span>
+            <span style="font-size:12px;color:var(--text2)">Today</span>
+          </div>
+          <div id="dashCalendar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TASKS ============ -->
+    <section class="content" id="section-tasks">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Task Manager</div>
+          <div class="section-subtitle">Organize and track all your work</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" id="viewListBtn" onclick="setTaskView('list')" style="font-size:12px">≡ List</button>
+          <button class="btn btn-ghost" id="viewKanbanBtn" onclick="setTaskView('kanban')" style="font-size:12px">⊞ Kanban</button>
+          <button class="btn btn-primary" onclick="openModal('taskModal')">+ Add Task</button>
+        </div>
+      </div>
+
+      <div class="quick-add animate-in delay-1">
+        <span style="font-size:16px;color:var(--text2)">+</span>
+        <input type="text" placeholder="Quick add task... (press Enter)" id="quickTaskInput" onkeydown="if(event.key==='Enter')quickAddTask()"/>
+        <button class="quick-add-btn" onclick="quickAddTask()">Add</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap" class="animate-in delay-2">
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px" onclick="filterTasks('all')" id="filter-all">All</button>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px;border-color:var(--accent4);color:var(--accent4)" onclick="filterTasks('high')" id="filter-high">🔴 High</button>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px;border-color:var(--accent5);color:var(--accent5)" onclick="filterTasks('med')" id="filter-med">🟡 Medium</button>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px;border-color:var(--accent3);color:var(--accent3)" onclick="filterTasks('low')" id="filter-low">🟢 Low</button>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px" onclick="filterTasks('done')" id="filter-done">✓ Done</button>
+      </div>
+
+      <div id="taskListView" class="animate-in delay-3">
+        <div class="task-list" id="taskListEl"></div>
+      </div>
+
+      <div id="taskKanbanView" style="display:none" class="animate-in delay-3">
+        <div class="kanban-wrap" id="kanbanEl"></div>
+      </div>
+    </section>
+
+    <!-- ============ PROJECTS ============ -->
+    <section class="content" id="section-projects">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Projects</div>
+          <div class="section-subtitle">Track your active projects and milestones</div>
+        </div>
+        <button class="btn btn-primary">+ New Project</button>
+      </div>
+      <div class="project-grid animate-in delay-1" id="projectGrid"></div>
+    </section>
+
+    <!-- ============ CALENDAR ============ -->
+    <section class="content" id="section-calendar">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Calendar & Planner</div>
+          <div class="section-subtitle">Schedule and manage your time intelligently</div>
+        </div>
+        <button class="btn btn-primary">+ New Event</button>
+      </div>
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:1fr 1.5fr">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="calMonthLabel">May 2026</span>
+            <div style="display:flex;gap:4px">
+              <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="prevMonth()">‹</button>
+              <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="nextMonth()">›</button>
+            </div>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Agenda</span>
+          </div>
+          <div id="agendaList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HABITS ============ -->
+    <section class="content" id="section-habits">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Habit Tracker</div>
+          <div class="section-subtitle">Build consistency one day at a time</div>
+        </div>
+        <button class="btn btn-primary" onclick="addNewHabit()">+ New Habit</button>
+      </div>
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:2fr 1fr">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Your Habits</span></div>
+          <div id="habitsListEl"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Habit Heatmap</span></div>
+          <div class="heatmap" id="habitHeatmap"></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:12px;font-size:11px;color:var(--text2)">
+            <span>Less</span>
+            <div style="display:flex;gap:3px">
+              <div style="width:10px;height:10px;border-radius:2px;background:var(--surface)"></div>
+              <div style="width:10px;height:10px;border-radius:2px;background:rgba(124,92,252,0.2)"></div>
+              <div style="width:10px;height:10px;border-radius:2px;background:rgba(124,92,252,0.4)"></div>
+              <div style="width:10px;height:10px;border-radius:2px;background:rgba(124,92,252,0.6)"></div>
+              <div style="width:10px;height:10px;border-radius:2px;background:rgba(124,92,252,0.85)"></div>
+            </div>
+            <span>More</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NOTES ============ -->
+    <section class="content" id="section-notes">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Smart Notes</div>
+          <div class="section-subtitle">Capture ideas and knowledge quickly</div>
+        </div>
+        <button class="btn btn-primary" onclick="addNote()">+ New Note</button>
+      </div>
+      <div class="notes-grid animate-in delay-1" id="notesGrid"></div>
+    </section>
+
+    <!-- ============ GOALS ============ -->
+    <section class="content" id="section-goals">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Goals & Achievements</div>
+          <div class="section-subtitle">Level up your productivity game</div>
+        </div>
+        <button class="btn btn-primary">+ New Goal</button>
+      </div>
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:2fr 1fr">
+        <div>
+          <div id="goalsList"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-title">Your Level</span></div>
+            <div class="xp-bar">
+              <div class="xp-level">14</div>
+              <div class="xp-info">
+                <div class="xp-label">Productivity Master — 2,340 / 3,000 XP</div>
+                <div class="progress-bar"><div class="progress-fill purple" style="width:78%"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Achievements</span></div>
+            <div id="achievementsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AI ASSISTANT ============ -->
+    <section class="content" id="section-ai">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">✦ AI Assistant</div>
+          <div class="section-subtitle">Powered by Claude — your intelligent productivity companion</div>
+        </div>
+        <button class="btn btn-ghost" onclick="clearChat()">Clear Chat</button>
+      </div>
+      <div class="card animate-in delay-1" style="padding:0;overflow:hidden;height:calc(100vh - 180px)">
+        <div class="chat-wrap">
+          <div class="chat-messages" id="chatMessages">
+            <div class="ai-bubble-wrap">
+              <div class="ai-avatar">✦</div>
+              <div class="chat-bubble ai">
+                Hey Jahnavi! 👋 I'm your NEXUS AI assistant, powered by Claude. I can help you:<br><br>
+                • Plan and prioritize your tasks<br>
+                • Analyze your productivity patterns<br>
+                • Suggest optimal focus schedules<br>
+                • Summarize your workload<br>
+                • Set smart goals<br><br>
+                What would you like to work on today?
+              </div>
+            </div>
+          </div>
+          <div class="chat-footer">
+            <div class="chat-suggestions">
+              <button class="chat-suggest-btn" onclick="sendPrompt('Plan my day based on my tasks')">📅 Plan my day</button>
+              <button class="chat-suggest-btn" onclick="sendPrompt('What should I work on next?')">🎯 What next?</button>
+              <button class="chat-suggest-btn" onclick="sendPrompt('Summarize my current workload')">📊 Summarize tasks</button>
+              <button class="chat-suggest-btn" onclick="sendPrompt('How can I improve my productivity?')">⚡ Improve focus</button>
+            </div>
+            <div class="chat-input-wrap">
+              <textarea class="chat-input" id="chatInput" rows="1" placeholder="Ask anything about your productivity..." onkeydown="handleChatKey(event)"></textarea>
+              <button class="chat-send-btn" onclick="sendChat()">→</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FOCUS MODE ============ -->
+    <section class="content" id="section-focus">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Focus Mode</div>
+          <div class="section-subtitle">Deep work sessions with Pomodoro timer</div>
+        </div>
+      </div>
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:1fr 1.5fr">
+        <div class="card">
+          <div class="timer-modes">
+            <button class="mode-btn active" onclick="setTimerMode('focus',this)">Focus</button>
+            <button class="mode-btn" onclick="setTimerMode('short',this)">Short Break</button>
+            <button class="mode-btn" onclick="setTimerMode('long',this)">Long Break</button>
+          </div>
+          <div class="timer-wrap">
+            <div class="timer-ring-wrap">
+              <svg class="timer-ring" width="220" height="220" viewBox="0 0 220 220">
+                <defs>
+                  <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#7c5cfc"/>
+                    <stop offset="100%" stop-color="#5b8df6"/>
+                  </linearGradient>
+                </defs>
+                <circle class="timer-ring-bg" cx="110" cy="110" r="100"/>
+                <circle class="timer-ring-fg" id="timerRing" cx="110" cy="110" r="100" stroke-dasharray="628" stroke-dashoffset="0"/>
+              </svg>
+              <div class="timer-display">
+                <div class="timer-time" id="timerDisplay">25:00</div>
+                <div class="timer-mode" id="timerModeLabel">Focus</div>
+              </div>
+            </div>
+            <div class="timer-controls">
+              <button class="timer-btn" onclick="resetTimer()" title="Reset">↺</button>
+              <button class="timer-btn play" onclick="toggleTimer()" id="timerPlayBtn">▶</button>
+              <button class="timer-btn" onclick="skipTimer()" title="Skip">⏭</button>
+            </div>
+            <div class="timer-sessions" id="timerSessions">
+              <div class="session-dot done"></div>
+              <div class="session-dot done"></div>
+              <div class="session-dot"></div>
+              <div class="session-dot"></div>
+            </div>
+            <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--text2)">Session 3 of 4</div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-title">Focus Task</span></div>
+            <div style="font-size:14px;color:var(--text0);font-weight:600;margin-bottom:4px">🎯 Redesign Dashboard Components</div>
+            <div style="font-size:12px;color:var(--text2)">Due today · High priority</div>
+            <div class="progress-bar" style="margin-top:12px"><div class="progress-fill purple" style="width:45%"></div></div>
+            <div style="font-size:11px;color:var(--text2);margin-top:6px">45% complete</div>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-title">Today's Focus Stats</span></div>
+            <div class="metric-row"><span class="metric-name">Sessions completed</span><span class="metric-val" style="color:var(--accent)">3</span></div>
+            <div class="metric-row"><span class="metric-name">Total focus time</span><span class="metric-val">1h 15m</span></div>
+            <div class="metric-row"><span class="metric-name">Break time</span><span class="metric-val">20m</span></div>
+            <div class="metric-row"><span class="metric-name">Focus efficiency</span><span class="metric-val" style="color:var(--accent3)">89%</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Ambient Sound</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button class="btn btn-ghost" style="font-size:12px" onclick="showToast('🌧️ Rain sounds playing...',true)">🌧️ Rain</button>
+              <button class="btn btn-ghost" style="font-size:12px" onclick="showToast('🔥 Fireplace sounds playing...',true)">🔥 Fire</button>
+              <button class="btn btn-ghost" style="font-size:12px" onclick="showToast('🌊 Ocean waves playing...',true)">🌊 Ocean</button>
+              <button class="btn btn-ghost" style="font-size:12px" onclick="showToast('☕ Café ambience playing...',true)">☕ Café</button>
+              <button class="btn btn-ghost" style="font-size:12px" onclick="showToast('🎵 Lo-fi beats playing...',true)">🎵 Lo-Fi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ANALYTICS ============ -->
+    <section class="content" id="section-analytics">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Analytics & Insights</div>
+          <div class="section-subtitle">Deep dive into your productivity patterns</div>
+        </div>
+        <button class="btn btn-ghost">↓ Export Report</button>
+      </div>
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:repeat(4,1fr)">
+        <div class="card"><div class="card-header"><span class="card-title">Efficiency</span><div class="card-icon green">◎</div></div><div class="stat-big" style="color:var(--accent3)">91<span>%</span></div><div class="stat-change up">↑ +5%</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Focus Hours</span><div class="card-icon purple">◉</div></div><div class="stat-big">32.4<span>h</span></div><div class="stat-change up">↑ This week</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Task Rate</span><div class="card-icon blue">◈</div></div><div class="stat-big">78<span>%</span></div><div class="stat-change down">↓ -3%</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Burnout Risk</span><div class="card-icon amber">⚠</div></div><div class="stat-big" style="color:var(--accent3)">Low</div><div class="stat-change up">↑ Well balanced</div></div>
+      </div>
+      <div class="widgets-grid animate-in delay-2" style="grid-template-columns:2fr 1fr">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Monthly Productivity Trend</span></div>
+          <div class="chart-wrap tall"><canvas id="monthlyChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Task Distribution</span></div>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+      </div>
+      <div class="widgets-grid animate-in delay-3" style="grid-template-columns:1fr 1fr">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Peak Performance Hours</span></div>
+          <div class="chart-wrap"><canvas id="hoursChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Key Metrics</span></div>
+          <div class="metric-row"><span class="metric-name">Most productive day</span><span class="metric-val" style="color:var(--accent)">Thursday</span></div>
+          <div class="metric-row"><span class="metric-name">Avg tasks/day</span><span class="metric-val">8.4</span></div>
+          <div class="metric-row"><span class="metric-name">Best focus streak</span><span class="metric-val">2h 40m</span></div>
+          <div class="metric-row"><span class="metric-name">Total focus (month)</span><span class="metric-val">127h</span></div>
+          <div class="metric-row"><span class="metric-name">Habit consistency</span><span class="metric-val" style="color:var(--accent3)">84%</span></div>
+          <div class="metric-row"><span class="metric-name">Goals on track</span><span class="metric-val">4/5</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="content" id="section-settings">
+      <div class="section-header animate-in">
+        <div>
+          <div class="section-title">Settings</div>
+          <div class="section-subtitle">Customize your NEXUS experience</div>
+        </div>
+        <button class="btn btn-primary" onclick="showToast('Settings saved!',true)">Save Changes</button>
+      </div>
+      <div class="widgets-grid animate-in delay-1" style="grid-template-columns:1fr 1fr">
+        <div class="card">
+          <div class="settings-section">
+            <div class="settings-section-title">Appearance</div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Dark Mode</div><div class="setting-desc">Use dark theme across all panels</div></div>
+              <label class="toggle">
+                <input type="checkbox" id="darkModeToggle" checked onchange="toggleTheme()"/>
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Accent Color</div><div class="setting-desc">Choose your primary accent</div></div>
+              <div class="accent-picker">
+                <div class="accent-swatch active" style="background:#7c5cfc" onclick="setAccent('#7c5cfc','rgba(124,92,252,0.3)')"></div>
+                <div class="accent-swatch" style="background:#00d4aa" onclick="setAccent('#00d4aa','rgba(0,212,170,0.3)')"></div>
+                <div class="accent-swatch" style="background:#ff6b6b" onclick="setAccent('#ff6b6b','rgba(255,107,107,0.3)')"></div>
+                <div class="accent-swatch" style="background:#5b8df6" onclick="setAccent('#5b8df6','rgba(91,141,246,0.3)')"></div>
+                <div class="accent-swatch" style="background:#ffd166" onclick="setAccent('#ffd166','rgba(255,209,102,0.3)')"></div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-section-title">Notifications</div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Task Reminders</div><div class="setting-desc">Alert before task deadlines</div></div>
+              <label class="toggle"><input type="checkbox" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">AI Suggestions</div><div class="setting-desc">Smart productivity nudges</div></div>
+              <label class="toggle"><input type="checkbox" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Habit Reminders</div><div class="setting-desc">Daily habit check-in alerts</div></div>
+              <label class="toggle"><input type="checkbox" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="settings-section">
+            <div class="settings-section-title">Focus & Timer</div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Focus Duration</div><div class="setting-desc">Default Pomodoro session length</div></div>
+              <select class="form-input form-select" style="width:auto;padding:6px 12px;font-size:13px">
+                <option>25 min</option><option>30 min</option><option>45 min</option><option>60 min</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Auto-Start Breaks</div><div class="setting-desc">Automatically start break timer</div></div>
+              <label class="toggle"><input type="checkbox"/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Sound Alerts</div><div class="setting-desc">Play sound at end of sessions</div></div>
+              <label class="toggle"><input type="checkbox" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-section-title">AI & Data</div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">AI Insights</div><div class="setting-desc">Enable smart productivity analysis</div></div>
+              <label class="toggle"><input type="checkbox" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Auto-Save</div><div class="setting-desc">Save data to localStorage</div></div>
+              <label class="toggle"><input type="checkbox" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-name">Export Data</div><div class="setting-desc">Download your productivity data</div></div>
+              <button class="btn btn-ghost" style="font-size:12px" onclick="exportData()">↓ Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<script>
+/* ===== DATA ===== */
+const QUOTES = [
+  '"The secret of getting ahead is getting started." — Mark Twain',
+  '"Productivity is never an accident. It is the result of a commitment to excellence." — Paul J. Meyer',
+  '"You don\'t have to be great to start, but you have to start to be great." — Zig Ziglar',
+  '"Focus on being productive instead of busy." — Tim Ferriss',
+  '"The way to get started is to quit talking and begin doing." — Walt Disney',
+  '"It\'s not about time, it\'s about choices." — Tim Ferriss',
+];
+
+let tasks = JSON.parse(localStorage.getItem('nexus_tasks')||'null') || [
+  {id:1,name:'Redesign Dashboard Components',priority:'high',label:'design',due:'2026-05-23',done:false},
+  {id:2,name:'Implement API Authentication',priority:'high',label:'dev',due:'2026-05-23',done:false},
+  {id:3,name:'Write Q2 Marketing Copy',priority:'med',label:'copy',due:'2026-05-24',done:false},
+  {id:4,name:'User Research Sessions',priority:'med',label:'research',due:'2026-05-25',done:false},
+  {id:5,name:'Fix Payment Gateway Bug',priority:'high',label:'bug',due:'2026-05-23',done:false},
+  {id:6,name:'Weekly Team Sync Prep',priority:'low',label:'research',due:'2026-05-26',done:true},
+  {id:7,name:'Update Brand Guidelines',priority:'med',label:'design',due:'2026-05-24',done:true},
+  {id:8,name:'Mobile App Testing',priority:'high',label:'dev',due:'2026-05-27',done:false},
+];
+
+let habits = JSON.parse(localStorage.getItem('nexus_habits')||'null') || [
+  {id:1,name:'Morning Exercise',icon:'🏃',streak:12,days:[1,1,1,1,1,1,0,1,1,1,1,1,0,1]},
+  {id:2,name:'Read 30 Minutes',icon:'📚',streak:7,days:[1,1,0,1,1,1,1,1,1,0,1,1,1,1]},
+  {id:3,name:'Meditation',icon:'🧘',streak:5,days:[0,1,1,0,1,1,1,1,0,1,1,0,1,1]},
+  {id:4,name:'No Social Media Before 10AM',icon:'📵',streak:3,days:[1,1,1,1,0,0,1,1,1,1,0,1,0,1]},
+  {id:5,name:'Journal Writing',icon:'✍️',streak:9,days:[1,1,1,1,1,0,1,1,1,1,1,1,0,0]},
+];
+
+let notes = JSON.parse(localStorage.getItem('nexus_notes')||'null') || [
+  {id:1,title:'Dashboard Redesign Ideas',body:'Glassmorphism panels with animated gradients. Need to test dark/light transitions. Consider adding real-time collaboration features.',tag:'design',pinned:true,color:'#7c5cfc'},
+  {id:2,title:'Q2 Goals Review',body:'Revenue target: $240k. Marketing: Launch 3 campaigns. Engineering: Ship mobile app v2. HR: Hire 2 engineers.',tag:'goals',pinned:false,color:'#00d4aa'},
+  {id:3,title:'Meeting Notes — Product Review',body:'Discussed roadmap priorities. AI features moving to top priority. Design system needs audit. Timeline adjusted.',tag:'meetings',pinned:false,color:'#5b8df6'},
+  {id:4,title:'Focus Strategies',body:'Best focus time: 9-11 AM. Use Pomodoro 25/5. No email before 11 AM. Deep work blocks every morning.',tag:'productivity',pinned:true,color:'#ffd166'},
+];
+
+let goals = [
+  {id:1,name:'Ship Mobile App v2',emoji:'📱',deadline:'Jun 30, 2026',progress:68},
+  {id:2,name:'Complete UI Design System',emoji:'🎨',deadline:'May 31, 2026',progress:85},
+  {id:3,name:'Read 12 Books This Year',emoji:'📚',deadline:'Dec 31, 2026',progress:42},
+  {id:4,name:'Reach $10K MRR',emoji:'💰',deadline:'Aug 31, 2026',progress:31},
+  {id:5,name:'Learn Rust Programming',emoji:'⚙️',deadline:'Sep 30, 2026',progress:15},
+];
+
+let projects = [
+  {id:1,name:'NEXUS Dashboard',desc:'AI-powered productivity platform',color:'#7c5cfc',tasks:24,done:17,team:['JA','RK','MS'],due:'Jun 15, 2026'},
+  {id:2,name:'E-Commerce Redesign',desc:'Full UX overhaul for client store',color:'#00d4aa',tasks:31,done:22,team:['JA','LT'],due:'May 30, 2026'},
+  {id:3,name:'Marketing Campaign Q2',desc:'Multi-channel brand campaign',color:'#ffd166',tasks:18,done:9,team:['JA','NK','SP','MR'],due:'Jun 1, 2026'},
+  {id:4,name:'Mobile App v2',desc:'React Native cross-platform app',color:'#5b8df6',tasks:42,done:28,team:['JA','RK'],due:'Jun 30, 2026'},
+];
+
+let achievements = [
+  {emoji:'🔥',name:'Week Warrior',desc:'7-day productivity streak maintained'},
+  {emoji:'⚡',name:'Speed Demon',desc:'Completed 5 tasks in under 1 hour'},
+  {emoji:'🎯',name:'Focus Master',desc:'4 Pomodoro sessions without a break'},
+  {emoji:'📈',name:'Trend Setter',desc:'Improved score 5 days in a row'},
+];
+
+let agenda = [
+  {time:'09:00',title:'Stand-up Meeting',type:'meeting'},
+  {time:'10:30',title:'Deep Work: Dashboard Redesign',type:'focus'},
+  {time:'13:00',title:'Lunch Break',type:'break'},
+  {time:'14:00',title:'Product Review with Team',type:'meeting'},
+  {time:'16:00',title:'API Integration Sprint',type:'focus'},
+  {time:'17:30',title:'End of Day Review',type:'review'},
+];
+
+let chatHistory = [];
+let timerInterval = null;
+let timerRunning = false;
+let timerSeconds = 25*60;
+let timerMode = 'focus';
+let timerDurations = {focus:25*60,short:5*60,long:15*60};
+let taskFilter = 'all';
+let taskView = 'list';
+let calMonth = 4; // May = 4 (0-indexed)
+let calYear = 2026;
+let notifOpen = false;
+
+/* ===== INIT ===== */
+function init(){
+  updateGreeting();
+  updateDateTime();
+  setInterval(updateDateTime,1000);
+  renderTasks();
+  renderKanban();
+  renderDashHabits();
+  renderHabits();
+  renderNotes();
+  renderGoals();
+  renderProjects();
+  renderCalendar();
+  renderAgenda();
+  renderHeatmap();
+  renderDashCalendar();
+  updateTaskBadge();
+  document.getElementById('motivationQuote').textContent = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  setTimeout(()=>initCharts(),300);
+  setupCommandPalette();
+  globalSearch();
+}
+
+/* ===== TIME ===== */
+function updateDateTime(){
+  const now = new Date();
+  const h = now.getHours().toString().padStart(2,'0');
+  const m = now.getMinutes().toString().padStart(2,'0');
+  const s = now.getSeconds().toString().padStart(2,'0');
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('timeDisplay').textContent=`${h}:${m}:${s}`;
+  document.getElementById('dateDisplay').textContent=`${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]}`;
+}
+
+function updateGreeting(){
+  const h = new Date().getHours();
+  const g = h<12?'Good morning':'h<17?Good afternoon':'Good evening';
+  const hour = new Date().getHours();
+  const greet = hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+  document.getElementById('greetingTitle').textContent = `${greet}, Jahnavi ✦`;
+}
+
+/* ===== NAVIGATION ===== */
+function showSection(name, el){
+  document.querySelectorAll('.content').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const sec = document.getElementById('section-'+name);
+  if(sec) sec.classList.add('active');
+  if(el) el.classList.add('active');
+  if(name==='analytics') setTimeout(()=>initCharts(),100);
+  if(name==='focus') resetTimerDisplay();
+  // close mobile menu
+  document.getElementById('sidebar').classList.remove('mobile-open');
+}
+
+/* ===== SIDEBAR ===== */
+let sidebarCollapsed = false;
+function toggleSidebar(){
+  sidebarCollapsed = !sidebarCollapsed;
+  const sb = document.getElementById('sidebar');
+  const btn = document.getElementById('sidebarToggle');
+  sb.classList.toggle('collapsed',sidebarCollapsed);
+  btn.textContent = sidebarCollapsed ? '▶' : '◀';
+}
+
+function toggleMobileMenu(){
+  document.getElementById('sidebar').classList.toggle('mobile-open');
+}
+
+/* ===== THEME ===== */
+function toggleTheme(){
+  const html = document.documentElement;
+  const isDark = html.dataset.theme === 'dark';
+  html.dataset.theme = isDark ? 'light' : 'dark';
+  document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+  const cb = document.getElementById('darkModeToggle');
+  if(cb) cb.checked = !isDark;
+  showToast(isDark ? '☀️ Light mode on' : '🌙 Dark mode on', true);
+}
+
+function setAccent(color, glow){
+  document.documentElement.style.setProperty('--accent', color);
+  document.documentElement.style.setProperty('--glow', glow);
+  document.querySelectorAll('.accent-swatch').forEach(s=>s.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+/* ===== TASKS ===== */
+function saveTasks(){ localStorage.setItem('nexus_tasks', JSON.stringify(tasks)); }
+function updateTaskBadge(){
+  const pending = tasks.filter(t=>!t.done).length;
+  document.getElementById('taskBadge').textContent = pending;
+  document.getElementById('statTotal').textContent = tasks.length;
+  document.getElementById('statDone').textContent = tasks.filter(t=>t.done).length;
+  document.getElementById('statPending').textContent = pending;
+  const today = tasks.filter(t=>!t.done).length;
+  document.getElementById('tasksToday').textContent = tasks.length;
+  document.getElementById('doneToday').textContent = tasks.filter(t=>t.done).length;
+}
+
+function renderTasks(){
+  const el = document.getElementById('taskListEl');
+  let filtered = tasks;
+  if(taskFilter==='high') filtered = tasks.filter(t=>t.priority==='high'&&!t.done);
+  else if(taskFilter==='med') filtered = tasks.filter(t=>t.priority==='med'&&!t.done);
+  else if(taskFilter==='low') filtered = tasks.filter(t=>t.priority==='low'&&!t.done);
+  else if(taskFilter==='done') filtered = tasks.filter(t=>t.done);
+  else filtered = tasks.filter(t=>!t.done);
+
+  el.innerHTML = filtered.map(t=>`
+    <div class="task-item ${t.done?'done':''}" onclick="toggleTask(${t.id})">
+      <div class="task-check ${t.done?'checked'}">${t.done?'✓':''}</div>
+      <div class="task-name">${t.name}</div>
+      <div class="task-meta">
+        <span class="priority-badge ${t.priority}">${t.priority==='high'?'🔴 High':t.priority==='med'?'🟡 Medium':'🟢 Low'}</span>
+        <span class="tag ${t.label}">${t.label}</span>
+        <span class="task-due">${t.due}</span>
+        <button onclick="event.stopPropagation();deleteTask(${t.id})" style="color:var(--text3);font-size:16px;transition:color 0.2s" onmouseover="this.style.color='var(--accent4)'" onmouseout="this.style.color='var(--text3)'">✕</button>
+      </div>
+    </div>
+  `).join('');
+  if(!filtered.length) el.innerHTML = `<div class="empty-state"><div class="empty-icon">✓</div><div class="empty-title">All clear!</div><div class="empty-sub">No tasks here. Create one above.</div></div>`;
+}
+
+function toggleTask(id){
+  const t = tasks.find(t=>t.id===id);
+  if(t){ t.done=!t.done; saveTasks(); renderTasks(); renderKanban(); updateTaskBadge(); if(t.done) showToast(`✅ "${t.name.slice(0,30)}" completed! +10 XP`,true); }
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t=>t.id!==id);
+  saveTasks(); renderTasks(); renderKanban(); updateTaskBadge();
+  showToast('🗑️ Task deleted');
+}
+
+function filterTasks(f){
+  taskFilter=f;
+  renderTasks();
+  document.querySelectorAll('[id^=filter-]').forEach(b=>b.style.borderColor='');
+}
+
+function setTaskView(v){
+  taskView=v;
+  document.getElementById('taskListView').style.display=v==='list'?'block':'none';
+  document.getElementById('taskKanbanView').style.display=v==='kanban'?'block':'none';
+}
+
+function addTask(){
+  const name = document.getElementById('newTaskName').value.trim();
+  if(!name) return;
+  const priority = document.getElementById('newTaskPriority').value;
+  const due = document.getElementById('newTaskDue').value || '2026-05-30';
+  const label = document.getElementById('newTaskLabel').value;
+  tasks.push({id:Date.now(),name,priority,label,due,done:false});
+  saveTasks(); renderTasks(); renderKanban(); updateTaskBadge();
+  closeModal('taskModal');
+  document.getElementById('newTaskName').value='';
+  showToast('✅ Task created!', true);
+}
+
+function quickAddTask(){
+  const inp = document.getElementById('quickTaskInput');
+  const name = inp.value.trim();
+  if(!name) return;
+  tasks.push({id:Date.now(),name,priority:'med',label:'dev',due:'2026-05-30',done:false});
+  saveTasks(); renderTasks(); renderKanban(); updateTaskBadge();
+  inp.value='';
+  showToast('✅ Task added!', true);
+}
+
+/* ===== KANBAN ===== */
+function renderKanban(){
+  const cols = [
+    {key:'todo',label:'To Do',color:'var(--text2)'},
+    {key:'inprogress',label:'In Progress',color:'var(--accent2)'},
+    {key:'review',label:'In Review',color:'var(--accent5)'},
+    {key:'done',label:'Done',color:'var(--accent3)'},
+  ];
+  const tasksByCols = {
+    todo: tasks.filter(t=>!t.done&&t.priority==='low'),
+    inprogress: tasks.filter(t=>!t.done&&t.priority==='high'),
+    review: tasks.filter(t=>!t.done&&t.priority==='med'),
+    done: tasks.filter(t=>t.done).slice(0,4),
+  };
+  document.getElementById('kanbanEl').innerHTML = cols.map(c=>`
+    <div class="kanban-col">
+      <div class="kanban-col-header">
+        <div class="kanban-col-name"><span style="width:8px;height:8px;border-radius:50%;background:${c.color};display:inline-block"></span> ${c.label}</div>
+        <div class="kanban-count">${tasksByCols[c.key].length}</div>
+      </div>
+      ${tasksByCols[c.key].map(t=>`
+        <div class="kanban-card">
+          <div class="kanban-card-title">${t.name}</div>
+          <div class="kanban-tags"><span class="tag ${t.label}">${t.label}</span><span class="priority-badge ${t.priority}">${t.priority}</span></div>
+          <div class="kanban-foot">
+            <div class="kanban-assignee">JA</div>
+            <div class="kanban-date">Due ${t.due}</div>
+          </div>
+        </div>
+      `).join('')}
+      <button class="add-card-btn" onclick="openModal('taskModal')">+ Add card</button>
+    </div>
+  `).join('');
+}
+
+/* ===== HABITS ===== */
+function saveHabits(){ localStorage.setItem('nexus_habits', JSON.stringify(habits)); }
+
+function renderDashHabits(){
+  document.getElementById('dashHabits').innerHTML = habits.slice(0,4).map(h=>`
+    <div class="habit-item">
+      <div class="habit-icon">${h.icon}</div>
+      <div>
+        <div class="habit-name">${h.name}</div>
+        <div class="habit-streak">🔥 ${h.streak} day streak</div>
+      </div>
+      <div class="habit-dots">
+        ${h.days.slice(-7).map((d,i)=>`<div class="habit-dot ${d?'done':''} ${i===6?'today':''}"></div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHabits(){
+  document.getElementById('habitsListEl').innerHTML = habits.map(h=>`
+    <div class="habit-item" style="padding:12px 0">
+      <div class="habit-icon" style="width:44px;height:44px;border-radius:12px;background:rgba(124,92,252,0.1)">${h.icon}</div>
+      <div style="flex:1">
+        <div class="habit-name">${h.name}</div>
+        <div class="habit-streak">🔥 ${h.streak} day streak</div>
+        <div class="progress-bar" style="margin-top:6px;max-width:200px"><div class="progress-fill ${h.streak>10?'green':h.streak>5?'purple':'amber'}" style="width:${Math.min(100,h.streak*7)}%"></div></div>
+      </div>
+      <div class="habit-dots" style="gap:4px">
+        ${h.days.slice(-7).map((d,i)=>`<div class="habit-dot ${d?'done':''} ${i===6?'today':''}" style="width:10px;height:10px"></div>`).join('')}
+      </div>
+      <button onclick="logHabit(${h.id})" class="btn btn-ghost" style="font-size:12px;padding:6px 12px;flex-shrink:0;margin-left:8px">✓ Log</button>
+    </div>
+  `).join('');
+}
+
+function logHabit(id){
+  const h = habits.find(h=>h.id===id);
+  if(h){ h.streak++; h.days.push(1); h.days = h.days.slice(-14); saveHabits(); renderHabits(); renderDashHabits(); showToast(`🔥 ${h.name} logged! Streak: ${h.streak} days`, true); }
+}
+
+function addNewHabit(){
+  const name = prompt('Habit name:');
+  if(!name) return;
+  const emoji = prompt('Icon emoji:') || '⭐';
+  habits.push({id:Date.now(),name,icon:emoji,streak:0,days:[0]});
+  saveHabits(); renderHabits(); renderDashHabits();
+  showToast('✅ New habit added!', true);
+}
+
+function renderHeatmap(){
+  const cells = Array.from({length:35},(_,i)=>{
+    const lvl = Math.floor(Math.random()*5);
+    return `<div class="heat-cell h${lvl} ${i===34?'today-cell':''}" title="Day ${i+1}"></div>`;
+  }).join('');
+  document.getElementById('habitHeatmap').innerHTML = cells;
+}
+
+/* ===== NOTES ===== */
+function saveNotes(){ localStorage.setItem('nexus_notes', JSON.stringify(notes)); }
+
+function renderNotes(){
+  document.getElementById('notesGrid').innerHTML = notes.map(n=>`
+    <div class="note-card ${n.pinned?'pinned':''}" style="border-top:3px solid ${n.color}20;background:linear-gradient(135deg,${n.color}08,var(--bg3))">
+      <div class="note-card-title">${n.title}</div>
+      <div class="note-card-body">${n.body}</div>
+      <div class="note-card-tag" style="background:${n.color}20;color:${n.color}">${n.tag}</div>
+    </div>
+  `).join('');
+}
+
+function addNote(){
+  const title = prompt('Note title:');
+  if(!title) return;
+  const body = prompt('Note content:') || '';
+  notes.unshift({id:Date.now(),title,body,tag:'general',pinned:false,color:'#7c5cfc'});
+  saveNotes(); renderNotes();
+  showToast('📝 Note created!', true);
+}
+
+/* ===== GOALS ===== */
+function renderGoals(){
+  document.getElementById('goalsList').innerHTML = goals.map(g=>`
+    <div class="goal-card">
+      <div class="goal-header">
+        <div class="goal-emoji">${g.emoji}</div>
+        <div>
+          <div class="goal-name">${g.name}</div>
+          <div class="goal-deadline">⏰ ${g.deadline}</div>
+        </div>
+        <div class="goal-pct">${g.progress}%</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${g.progress>=70?'green':g.progress>=40?'purple':'amber'}" style="width:${g.progress}%"></div></div>
+    </div>
+  `).join('');
+  document.getElementById('achievementsList').innerHTML = achievements.map(a=>`
+    <div class="achievement">
+      <div class="achievement-badge">${a.emoji}</div>
+      <div>
+        <div class="achievement-name">${a.name}</div>
+        <div class="achievement-desc">${a.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ===== PROJECTS ===== */
+function renderProjects(){
+  document.getElementById('projectGrid').innerHTML = projects.map(p=>`
+    <div class="project-card">
+      <div class="project-color-bar" style="background:linear-gradient(90deg,${p.color},${p.color}88)"></div>
+      <div class="project-name">${p.name}</div>
+      <div class="project-desc">${p.desc}</div>
+      <div class="project-stats">
+        <div class="project-stat"><div class="project-stat-val" style="color:${p.color}">${Math.round(p.done/p.tasks*100)}%</div><div class="project-stat-lbl">Complete</div></div>
+        <div class="project-stat"><div class="project-stat-val">${p.done}</div><div class="project-stat-lbl">Done</div></div>
+        <div class="project-stat"><div class="project-stat-val">${p.tasks-p.done}</div><div class="project-stat-lbl">Left</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill purple" style="width:${Math.round(p.done/p.tasks*100)}%;background:${p.color}"></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+        <div class="project-team">
+          ${p.team.map(m=>`<div class="project-avatar">${m}</div>`).join('')}
+        </div>
+        <div class="project-due">📅 ${p.due}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ===== CALENDAR ===== */
+function renderCalendar(){
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthLabel').textContent = `${months[calMonth]} ${calYear}`;
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear()===calYear && today.getMonth()===calMonth;
+  const eventDays = [3,7,12,15,18,22,23,27];
+  let grid = '<div class="cal-day-name">Su</div><div class="cal-day-name">Mo</div><div class="cal-day-name">Tu</div><div class="cal-day-name">We</div><div class="cal-day-name">Th</div><div class="cal-day-name">Fr</div><div class="cal-day-name">Sa</div>';
+  for(let i=0;i<firstDay;i++) grid += `<div class="cal-day other-month"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday = isCurrentMonth && d===today.getDate();
+    const hasEv = eventDays.includes(d);
+    grid += `<div class="cal-day ${isToday?'today':''} ${hasEv?'has-event':''}">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = grid;
+}
+
+function renderDashCalendar(){
+  document.getElementById('dashCalendar').innerHTML = agenda.map(a=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--text2);flex-shrink:0;width:40px">${a.time}</span>
+      <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${a.type==='meeting'?'var(--accent4)':a.type==='focus'?'var(--accent)':a.type==='break'?'var(--accent3)':'var(--accent5)'}"></span>
+      <span style="font-size:13px;color:var(--text0)">${a.title}</span>
+    </div>
+  `).join('');
+}
+
+function renderAgenda(){
+  document.getElementById('agendaList').innerHTML = agenda.map(a=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);background:var(--surface);margin-bottom:8px;border:1px solid var(--border)">
+      <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2);flex-shrink:0">${a.time}</span>
+      <span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:${a.type==='meeting'?'var(--accent4)':a.type==='focus'?'var(--accent)':a.type==='break'?'var(--accent3)':'var(--accent5)'}"></span>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--text0)">${a.title}</div>
+        <div style="font-size:11px;color:var(--text2);text-transform:capitalize">${a.type}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function prevMonth(){ calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function nextMonth(){ calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+
+/* ===== TIMER ===== */
+function setTimerMode(mode,el){
+  timerMode=mode;
+  timerSeconds=timerDurations[mode];
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;timerRunning=false;}
+  document.getElementById('timerPlayBtn').textContent='▶';
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  const labels={focus:'Focus',short:'Short Break',long:'Long Break'};
+  document.getElementById('timerModeLabel').textContent=labels[mode];
+  updateTimerDisplay();
+}
+
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval); timerInterval=null; timerRunning=false;
+    document.getElementById('timerPlayBtn').textContent='▶';
+  } else {
+    timerRunning=true;
+    document.getElementById('timerPlayBtn').textContent='⏸';
+    timerInterval=setInterval(()=>{
+      timerSeconds--;
+      if(timerSeconds<=0){ clearInterval(timerInterval); timerInterval=null; timerRunning=false; document.getElementById('timerPlayBtn').textContent='▶'; showToast('⏰ Session complete! Take a break.', true); timerSeconds=timerDurations[timerMode]; }
+      updateTimerDisplay();
+    },1000);
+  }
+}
+
+function resetTimer(){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+  timerRunning=false;
+  timerSeconds=timerDurations[timerMode];
+  document.getElementById('timerPlayBtn').textContent='▶';
+  updateTimerDisplay();
+}
+
+function skipTimer(){ resetTimer(); showToast('⏭ Session skipped'); }
+function resetTimerDisplay(){ updateTimerDisplay(); }
+
+function updateTimerDisplay(){
+  const m=Math.floor(timerSeconds/60).toString().padStart(2,'0');
+  const s=(timerSeconds%60).toString().padStart(2,'0');
+  document.getElementById('timerDisplay').textContent=`${m}:${s}`;
+  const total=timerDurations[timerMode];
+  const pct=timerSeconds/total;
+  const circum=2*Math.PI*100;
+  const offset=circum*(1-pct);
+  document.getElementById('timerRing').style.strokeDashoffset=offset;
+}
+
+/* ===== CHARTS ===== */
+let chartsInitialized = false;
+function initCharts(){
+  if(chartsInitialized) return;
+  chartsInitialized=true;
+  const isDark = document.documentElement.dataset.theme==='dark';
+  const gridColor='rgba(255,255,255,0.06)';
+  const textColor='rgba(255,255,255,0.4)';
+
+  const baseOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor},ticks:{color:textColor,font:{family:'Space Mono',size:10}}},y:{grid:{color:gridColor},ticks:{color:textColor,font:{family:'Space Mono',size:10}}}}};
+
+  // Weekly chart
+  const wc = document.getElementById('weeklyChart');
+  if(wc && !wc._chart){
+    wc._chart = new Chart(wc,{type:'bar',data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[
+        {label:'Tasks Done',data:[8,12,7,15,11,4,6],backgroundColor:'rgba(124,92,252,0.6)',borderRadius:6,borderSkipped:false},
+        {label:'Focus Hours',data:[4,6,3,7,5,2,3],backgroundColor:'rgba(91,141,246,0.4)',borderRadius:6,borderSkipped:false},
+      ]
+    },options:{...baseOpts,plugins:{legend:{display:true,labels:{color:textColor,font:{family:'DM Sans',size:11},boxWidth:10,boxHeight:10}}}}});
+  }
+
+  // Monthly chart
+  const mc = document.getElementById('monthlyChart');
+  if(mc && !mc._chart){
+    mc._chart = new Chart(mc,{type:'line',data:{
+      labels:['Jan','Feb','Mar','Apr','May'],
+      datasets:[{
+        label:'Productivity Score',data:[68,72,78,82,87],
+        borderColor:'#7c5cfc',backgroundColor:'rgba(124,92,252,0.1)',
+        tension:0.4,fill:true,pointBackgroundColor:'#7c5cfc',pointRadius:5,pointHoverRadius:8
+      },{
+        label:'Tasks/Day',data:[6,7,8,9,8.4],
+        borderColor:'#5b8df6',backgroundColor:'rgba(91,141,246,0.05)',
+        tension:0.4,fill:false,pointBackgroundColor:'#5b8df6',pointRadius:5,pointHoverRadius:8
+      }]
+    },options:{...baseOpts,plugins:{legend:{display:true,labels:{color:textColor,font:{family:'DM Sans',size:11},boxWidth:10,boxHeight:10}}}}});
+  }
+
+  // Pie chart
+  const pc = document.getElementById('pieChart');
+  if(pc && !pc._chart){
+    pc._chart = new Chart(pc,{type:'doughnut',data:{
+      labels:['Done','In Progress','Pending','Overdue'],
+      datasets:[{data:[17,5,2,1],backgroundColor:['#00d4aa','#7c5cfc','#5b8df6','#ff6b6b'],borderWidth:0,hoverBorderWidth:2,hoverBorderColor:'rgba(255,255,255,0.3)'}]
+    },options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:true,position:'bottom',labels:{color:textColor,font:{family:'DM Sans',size:11},boxWidth:10,boxHeight:10,padding:12}}}}});
+  }
+
+  // Hours chart
+  const hc = document.getElementById('hoursChart');
+  if(hc && !hc._chart){
+    hc._chart = new Chart(hc,{type:'bar',data:{
+      labels:['6AM','8AM','10AM','12PM','2PM','4PM','6PM','8PM'],
+      datasets:[{label:'Productivity',data:[3,6,9,7,8,7,4,2],backgroundColor:(ctx)=>{const g=ctx.chart.ctx.createLinearGradient(0,0,0,200);g.addColorStop(0,'rgba(124,92,252,0.8)');g.addColorStop(1,'rgba(124,92,252,0.1)');return g;},borderRadius:6,borderSkipped:false}]
+    },options:{...baseOpts}});
+  }
+}
+
+/* ===== AI CHAT ===== */
+async function sendChat(){
+  const inp = document.getElementById('chatInput');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value='';
+  addChatBubble(msg,'user');
+  const typing = addTypingIndicator();
+  const context = `You are NEXUS AI, an intelligent productivity assistant integrated into a premium productivity dashboard. The user is Jahnavi. Current tasks: ${tasks.filter(t=>!t.done).map(t=>t.name).join(', ')}. Habits: ${habits.map(h=>h.name).join(', ')}. Productivity score: 87/100. Keep responses concise, actionable, and energetic. Use relevant emojis sparingly.`;
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:context,
+        messages:[...chatHistory,{role:'user',content:msg}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || "I'm having trouble connecting. Please try again!";
+    typing.remove();
+    chatHistory.push({role:'user',content:msg});
+    chatHistory.push({role:'assistant',content:reply});
+    if(chatHistory.length>20) chatHistory=chatHistory.slice(-20);
+    addChatBubble(reply,'ai');
+  } catch(e){
+    typing.remove();
+    addChatBubble("I'm having trouble connecting to the AI. Check your network and try again! 🔄",'ai');
+  }
+}
+
+function sendPrompt(text){
+  document.getElementById('chatInput').value=text;
+  showSection('ai',document.querySelector('[onclick*="\'ai\'"]'));
+  setTimeout(()=>sendChat(),200);
+}
+
+function addChatBubble(msg,role){
+  const wrap = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  if(role==='user'){
+    el.className='chat-bubble user';
+    el.textContent=msg;
+  } else {
+    el.className='ai-bubble-wrap';
+    el.innerHTML=`<div class="ai-avatar">✦</div><div class="chat-bubble ai">${msg.replace(/\n/g,'<br>')}</div>`;
+  }
+  wrap.appendChild(el);
+  wrap.scrollTop=wrap.scrollHeight;
+  return el;
+}
+
+function addTypingIndicator(){
+  const wrap = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className='ai-bubble-wrap';
+  el.innerHTML=`<div class="ai-avatar">✦</div><div class="chat-bubble ai typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  wrap.appendChild(el);
+  wrap.scrollTop=wrap.scrollHeight;
+  return el;
+}
+
+function handleChatKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}
+}
+
+function clearChat(){
+  chatHistory=[];
+  document.getElementById('chatMessages').innerHTML=`
+    <div class="ai-bubble-wrap">
+      <div class="ai-avatar">✦</div>
+      <div class="chat-bubble ai">Chat cleared! How can I help you, Jahnavi? ✦</div>
+    </div>`;
+}
+
+/* ===== COMMAND PALETTE ===== */
+const commands = [
+  {name:'Go to Dashboard',action:()=>showSection('dashboard',document.querySelector('.nav-item')),icon:'⬡',shortcut:'G D'},
+  {name:'Go to Tasks',action:()=>showSection('tasks',null),icon:'✓',shortcut:'G T'},
+  {name:'Go to Focus Mode',action:()=>showSection('focus',null),icon:'◉',shortcut:'G F'},
+  {name:'Go to Analytics',action:()=>showSection('analytics',null),icon:'◷',shortcut:'G A'},
+  {name:'Add New Task',action:()=>openModal('taskModal'),icon:'✦',shortcut:'⌘ N'},
+  {name:'Toggle Theme',action:()=>toggleTheme(),icon:'🌙',shortcut:'⌘ T'},
+  {name:'Start Timer',action:()=>{showSection('focus',null);toggleTimer();},icon:'▶',shortcut:'⌘ S'},
+  {name:'Open AI Assistant',action:()=>showSection('ai',null),icon:'✦',shortcut:'⌘ A'},
+  {name:'Export Data',action:()=>exportData(),icon:'↓',shortcut:'⌘ E'},
+];
+
+function setupCommandPalette(){
+  const inp = document.getElementById('cmdInput');
+  inp.addEventListener('input',()=>renderCmdResults(inp.value));
+  renderCmdResults('');
+}
+
+function renderCmdResults(q){
+  const filtered = q ? commands.filter(c=>c.name.toLowerCase().includes(q.toLowerCase())) : commands;
+  document.getElementById('cmdResults').innerHTML = `
+    <div class="cmd-section"><div class="cmd-section-label">${q?'Results':'Quick Actions'}</div></div>
+    ${filtered.map(c=>`
+      <div class="cmd-item" onclick="runCommand(this)" data-action="${commands.indexOf(c)}">
+        <div class="cmd-item-icon">${c.icon}</div>
+        <div class="cmd-item-name">${c.name}</div>
+        <div class="cmd-item-shortcut">${c.shortcut}</div>
+      </div>
+    `).join('')}
+    ${!filtered.length?'<div style="padding:20px;text-align:center;color:var(--text2);font-size:13px">No results found</div>':''}
+  `;
+}
+
+function runCommand(el){
+  const idx = parseInt(el.dataset.action);
+  commands[idx].action();
+  closeCmdPalette();
+}
+
+function openCmdPalette(){
+  document.getElementById('cmdOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('cmdInput').focus(),100);
+}
+
+function closeCmdPalette(){
+  document.getElementById('cmdOverlay').classList.remove('open');
+  document.getElementById('cmdInput').value='';
+}
+
+/* ===== MODALS ===== */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+/* ===== NOTIFICATIONS ===== */
+function toggleNotifications(){
+  notifOpen=!notifOpen;
+  document.getElementById('notifDropdown').classList.toggle('open',notifOpen);
+}
+
+function clearNotifs(){
+  document.querySelectorAll('.notif-item-dot').forEach(d=>d.classList.add('read'));
+  document.querySelector('.notif-dot').style.display='none';
+}
+
+/* ===== TOAST ===== */
+function showToast(msg, isSuccess=false){
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`
+    <div class="toast-icon ${isSuccess?'success':'info'}">${isSuccess?'✓':'ℹ'}</div>
+    <div class="toast-msg">${msg}</div>
+  `;
+  wrap.appendChild(t);
+  setTimeout(()=>{
+    t.classList.add('removing');
+    setTimeout(()=>t.remove(),300);
+  },3500);
+}
+
+/* ===== SEARCH ===== */
+function globalSearch(){
+  document.getElementById('globalSearch').addEventListener('input',function(){
+    const q = this.value.trim().toLowerCase();
+    if(!q) return;
+    const results = tasks.filter(t=>t.name.toLowerCase().includes(q));
+    if(results.length) showToast(`🔍 Found ${results.length} matching tasks`);
+  });
+}
+
+/* ===== EXPORT ===== */
+function exportData(){
+  const csv = ['Task,Priority,Label,Due,Status',...tasks.map(t=>`"${t.name}",${t.priority},${t.label},${t.due},${t.done?'Done':'Pending'}`)].join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='nexus-tasks.csv';
+  a.click();
+  showToast('📥 Data exported!', true);
+}
+
+/* ===== KEYBOARD SHORTCUTS ===== */
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();openCmdPalette();}
+  if(e.key==='Escape'){closeCmdPalette();closeModal('taskModal');closeModal('notifDropdown');}
+  if((e.metaKey||e.ctrlKey)&&e.key==='n'){e.preventDefault();openModal('taskModal');}
+});
+
+/* close notif on outside click */
+document.addEventListener('click',e=>{
+  const btn = document.getElementById('notifBtn');
+  const dd = document.getElementById('notifDropdown');
+  if(notifOpen && !btn.contains(e.target) && !dd.contains(e.target)){
+    notifOpen=false;dd.classList.remove('open');
+  }
+});
+
+/* close cmd palette on outside click */
+document.getElementById('cmdOverlay').addEventListener('click',e=>{
+  if(e.target===e.currentTarget) closeCmdPalette();
+});
+
+/* ===== BOOT ===== */
+init();
+
+/* Show a welcome toast */
+setTimeout(()=>showToast('✦ Welcome back, Jahnavi! Ready to crush today?', true), 1000);
+</script>
+</body>
+</html>
